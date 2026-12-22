@@ -1,0 +1,371 @@
+@import "tailwindcss";
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 6rem;
+}
+
+body {
+  background: #050b18;
+}
+
+::selection {
+  background: rgb(34 211 238 / 30%);
+  color: #f8fafc;
+}
+
+.hero-grid {
+  background-image:
+    linear-gradient(rgb(148 185 220 / 8%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(148 185 220 / 8%) 1px, transparent 1px);
+  background-size: 68px 68px;
+  mask-image: linear-gradient(to bottom, black, transparent 88%);
+}
+
+.hero-ambient {
+  background: radial-gradient(
+    circle,
+    rgb(26 214 218 / 24%),
+    rgb(45 91 215 / 11%) 42%,
+    transparent 72%
+  );
+  filter: blur(24px);
+  animation: ambient-drift 10s ease-in-out infinite alternate;
+}
+
+.hero-orbit {
+  transform-origin: center;
+  animation: orbit 30s linear infinite;
+}
+
+.hero-orbit-reverse {
+  transform-origin: center;
+  animation: orbit-reverse 42s linear infinite;
+}
+
+.brand-orbit-plane {
+  transform: perspective(900px) rotateZ(-18deg) rotateX(58deg);
+  transform-style: preserve-3d;
+}
+
+.brand-orbit-track {
+  border: 1px solid rgb(165 243 252 / 42%);
+  box-shadow:
+    0 0 18px rgb(34 211 238 / 12%),
+    inset 0 0 18px rgb(34 211 238 / 7%);
+}
+
+.brand-orbit-spinner {
+  transform-style: preserve-3d;
+  animation: brand-orbit 9s linear infinite;
+}
+
+.brand-orbit-spinner-delayed {
+  animation-delay: -4.5s;
+}
+
+.brand-orbit-satellite {
+  position: absolute;
+  top: -0.5rem;
+  left: 50%;
+  width: 1rem;
+  height: 1rem;
+  border: 1px solid rgb(236 254 255 / 95%);
+  border-radius: 9999px;
+  background: #67e8f9;
+  box-shadow:
+    0 0 14px 5px rgb(34 211 238 / 90%),
+    0 0 34px 12px rgb(34 211 238 / 52%),
+    0 0 68px 24px rgb(34 211 238 / 24%);
+  transform: translateX(-50%);
+  animation: satellite-glow 2.4s ease-in-out infinite;
+}
+
+.brand-orbit-satellite-blue {
+  top: -0.4rem;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-color: rgb(239 246 255 / 95%);
+  background: #93c5fd;
+  box-shadow:
+    0 0 12px 4px rgb(96 165 250 / 88%),
+    0 0 30px 11px rgb(96 165 250 / 48%),
+    0 0 58px 21px rgb(96 165 250 / 22%);
+  animation-delay: 1.2s;
+}
+
+.hero-reveal {
+  opacity: 0;
+  animation: hero-reveal 850ms cubic-bezier(0.2, 0.75, 0.25, 1) forwards;
+}
+
+.hero-reveal-delayed {
+  animation-delay: 180ms;
+}
+
+.signal-pulse {
+  animation: signal-pulse 1.8s ease-in-out infinite;
+}
+
+.hero-scanline {
+  position: absolute;
+  z-index: 20;
+  top: -20%;
+  left: 0;
+  width: 100%;
+  height: 4rem;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgb(103 232 249 / 10%),
+    rgb(103 232 249 / 18%),
+    transparent
+  );
+  animation: scanline 4.8s ease-in-out infinite;
+}
+
+.workflow-step {
+  border-color: rgb(148 163 184 / 25%);
+  background-color: rgb(255 255 255 / 2%);
+  color: #94a3b8;
+}
+
+.workflow-step-one {
+  border-color: #a5f3fc;
+  background-color: #a5f3fc;
+  color: #061329;
+  box-shadow: 0 0 24px rgb(35 221 214 / 45%);
+}
+
+.workflow-step-two {
+  animation: workflow-step-two 9s linear infinite;
+}
+
+.workflow-step-three {
+  animation: workflow-step-three 9s linear infinite;
+}
+
+.workflow-line-fill {
+  transform: scaleX(0);
+  transform-origin: left center;
+  animation: workflow-link-one 9s linear infinite;
+}
+
+.workflow-line-fill-delayed {
+  animation-name: workflow-link-two;
+}
+
+.workflow-label-one {
+  color: #cffafe;
+}
+
+.workflow-label-two {
+  animation: workflow-label-two 9s linear infinite;
+}
+
+.workflow-label-three {
+  animation: workflow-label-three 9s linear infinite;
+}
+
+.glass-panel {
+  border: 1px solid rgb(148 205 232 / 18%);
+  background: linear-gradient(
+    145deg,
+    rgb(15 37 66 / 92%),
+    rgb(6 18 39 / 94%)
+  );
+  box-shadow:
+    0 32px 90px rgb(0 0 0 / 44%),
+    inset 0 1px 0 rgb(255 255 255 / 5%);
+  backdrop-filter: blur(24px);
+}
+
+@keyframes orbit {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes orbit-reverse {
+  to {
+    rotate: -360deg;
+  }
+}
+
+@keyframes brand-orbit {
+  to {
+    transform: rotateZ(360deg);
+  }
+}
+
+@keyframes satellite-glow {
+  0%,
+  100% {
+    opacity: 0.82;
+    filter: brightness(0.95);
+  }
+
+  50% {
+    opacity: 1;
+    filter: brightness(1.35);
+  }
+}
+
+@keyframes ambient-drift {
+  from {
+    opacity: 0.65;
+    transform: translate3d(-12px, -8px, 0) scale(0.94);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(12px, 8px, 0) scale(1.08);
+  }
+}
+
+@keyframes hero-reveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0) scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes signal-pulse {
+  0%,
+  100% {
+    opacity: 0.65;
+    transform: scale(0.82);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+@keyframes scanline {
+  0%,
+  12% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+
+  22% {
+    opacity: 1;
+  }
+
+  88% {
+    opacity: 0.7;
+  }
+
+  100% {
+    transform: translateY(30rem);
+    opacity: 0;
+  }
+}
+
+@keyframes workflow-step-two {
+  0%,
+  40% {
+    border-color: rgb(148 163 184 / 25%);
+    background-color: rgb(255 255 255 / 2%);
+    color: #94a3b8;
+    box-shadow: none;
+  }
+
+  44%,
+  100% {
+    border-color: #a5f3fc;
+    background-color: #a5f3fc;
+    color: #061329;
+    box-shadow: 0 0 24px rgb(35 221 214 / 45%);
+  }
+}
+
+@keyframes workflow-step-three {
+  0% {
+    border-color: rgb(148 163 184 / 25%);
+    background-color: rgb(255 255 255 / 2%);
+    color: #94a3b8;
+    box-shadow: none;
+  }
+
+  74% {
+    border-color: rgb(148 163 184 / 25%);
+    background-color: rgb(255 255 255 / 2%);
+    color: #94a3b8;
+    box-shadow: none;
+  }
+
+  78%,
+  100% {
+    border-color: #a5f3fc;
+    background-color: #a5f3fc;
+    color: #061329;
+    box-shadow: 0 0 24px rgb(35 221 214 / 45%);
+  }
+}
+
+@keyframes workflow-link-one {
+  0% {
+    transform: scaleX(0);
+  }
+
+  38%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes workflow-link-two {
+  0%,
+  44% {
+    transform: scaleX(0);
+  }
+
+  74%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes workflow-label-two {
+  0%,
+  43% {
+    color: #94a3b8;
+  }
+
+  47%,
+  100% {
+    color: #cffafe;
+  }
+}
+
+@keyframes workflow-label-three {
+  0%,
+  77% {
+    color: #94a3b8;
+  }
+
+  81%,
+  100% {
+    color: #cffafe;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
