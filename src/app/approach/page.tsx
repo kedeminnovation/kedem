@@ -1,6 +1,5 @@
-import { MarketingApproachPage } from "@/features/marketing/components/marketing-home";
-import { defaultSiteContent } from "@/features/marketing/lib/site-content";
+import { MarketingContentPage } from "@/features/marketing/components/marketing-content-page";
 
-export default function ApproachPage() {
-  return <MarketingApproachPage content={defaultSiteContent} />;
+export default function Approach() {
+  return <MarketingContentPage page="approach" />;
 }

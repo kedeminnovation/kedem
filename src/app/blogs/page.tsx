@@ -1,6 +1,5 @@
-import { MarketingBlogsPage } from "@/features/marketing/components/marketing-home";
-import { defaultSiteContent } from "@/features/marketing/lib/site-content";
+import { MarketingContentPage } from "@/features/marketing/components/marketing-content-page";
 
-export default function BlogsPage() {
-  return <MarketingBlogsPage content={defaultSiteContent} />;
+export default function Blogs() {
+  return <MarketingContentPage page="blogs" />;
 }

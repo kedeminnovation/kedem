@@ -1,37 +1,21 @@
 "use client";
 
-import { useState } from "react";
-import type { FormEvent } from "react";
+import { useActionState } from "react";
+import {
+  submitContactInquiry,
+  type ContactFormState,
+} from "@/features/marketing/actions";
+
+const initialState: ContactFormState = {};
 
 const fieldClassName =
   "mt-2 w-full rounded-xl border border-white/10 bg-[#071326]/90 px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-cyan-200/70 focus:ring-2 focus:ring-cyan-200/15";
 
-function ContactInquiryForm({ email }: { email: string }) {
-  const [status, setStatus] = useState("");
-  const canSend = email.trim().length > 0;
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!canSend) return;
-
-    const formData = new FormData(event.currentTarget);
-    const body = [
-      `Customer number: ${String(formData.get("customerNumber") ?? "")}`,
-      `Name: ${String(formData.get("name") ?? "")}`,
-      `Contact email: ${String(formData.get("contact") ?? "")}`,
-      `Address: ${String(formData.get("address") ?? "")}`,
-      "",
-      "Project description:",
-      String(formData.get("projectDescription") ?? ""),
-    ].join("\n");
-    const query = new URLSearchParams({
-      subject: "Kedem Innovation project inquiry",
-      body,
-    });
-
-    window.location.href = `mailto:${email}?${query.toString()}`;
-    setStatus("Your email app should open with a draft for you to review.");
-  }
+function ContactInquiryForm() {
+  const [state, formAction, pending] = useActionState(
+    submitContactInquiry,
+    initialState,
+  );
 
   return (
     <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#102344] via-[#0b1b34] to-[#081326] p-6 shadow-[0_30px_90px_rgba(0,0,0,0.3)] sm:p-8 lg:p-9">
@@ -53,7 +37,7 @@ function ContactInquiryForm({ email }: { email: string }) {
           </p>
         </div>
 
-        <form className="space-y-4" onSubmit={handleSubmit}>
+        <form action={formAction} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block text-sm font-medium text-slate-200">
               Customer number <span className="text-cyan-200">*</span>
@@ -117,45 +101,48 @@ function ContactInquiryForm({ email }: { email: string }) {
             />
           </label>
 
-          {!canSend && (
-            <p className="text-sm leading-6 text-amber-100/80" role="status">
-              Email delivery is not configured yet. Add a contact email in the
-              site content to enable inquiries.
+          {state.error && (
+            <p
+              className="rounded-xl border border-rose-300/20 bg-rose-400/10 px-4 py-3 text-sm leading-6 text-rose-100"
+              role="alert"
+            >
+              {state.error}
             </p>
           )}
-          {status && (
+          {state.success && (
             <p
               className="rounded-xl border border-emerald-300/20 bg-emerald-400/10 px-4 py-3 text-sm leading-6 text-emerald-100"
               role="status"
             >
-              {status}
+              {state.success}
             </p>
           )}
 
           <button
-            className="group inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-cyan-200 px-5 py-3 text-sm font-semibold text-[#082443] transition hover:-translate-y-0.5 hover:bg-cyan-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
-            disabled={!canSend}
+            className="group inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-cyan-200 px-5 py-3 text-sm font-semibold text-[#082443] transition hover:-translate-y-0.5 hover:bg-cyan-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200 disabled:cursor-wait disabled:opacity-60 sm:w-auto"
+            disabled={pending}
             type="submit"
           >
-            Open email draft
-            <svg
-              aria-hidden="true"
-              className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
-              fill="none"
-              viewBox="0 0 20 20"
-            >
-              <path
-                d="M3.5 10h12m-5-5 5 5-5 5"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="1.6"
-              />
-            </svg>
+            {pending ? "Sending your inquiry…" : "Send project inquiry"}
+            {!pending && (
+              <svg
+                aria-hidden="true"
+                className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+                fill="none"
+                viewBox="0 0 20 20"
+              >
+                <path
+                  d="M3.5 10h12m-5-5 5 5-5 5"
+                  stroke="currentColor"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="1.6"
+                />
+              </svg>
+            )}
           </button>
           <p className="text-xs leading-5 text-slate-500">
-            This static site opens your email app; it does not send anything
-            automatically.
+            Fields marked * are required.
           </p>
         </form>
       </div>

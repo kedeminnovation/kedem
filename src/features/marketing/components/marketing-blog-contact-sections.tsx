@@ -138,7 +138,7 @@ function MarketingContactSection({
           )}
         </div>
         {showForm ? (
-          <ContactInquiryForm email={content.contact.email} />
+          <ContactInquiryForm />
         ) : (
           <div className="grid gap-3 text-sm">
             {content.contact.email && (
