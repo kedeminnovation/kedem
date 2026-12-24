@@ -21,6 +21,24 @@ const startChatSchema = z.object({
   email: z.string().trim().email("Enter a valid email address.").max(254),
   message: z.string().trim().min(1, "Write a message to start the chat.").max(2000),
 });
+const projectInquirySchema = z.object({
+  customerNumber: z.string().trim().min(1, "Enter your customer number.").max(80),
+  fullName: z.string().trim().min(1, "Enter your name.").max(120),
+  contactEmail: z
+    .string()
+    .trim()
+    .max(254)
+    .refine(
+      (value) => value === "" || z.email().safeParse(value).success,
+      "Enter a valid contact email address.",
+    ),
+  address: z.string().trim().min(1, "Enter your address.").max(500),
+  projectDescription: z
+    .string()
+    .trim()
+    .min(1, "Describe what you would like to build.")
+    .max(3000),
+});
 const messageSchema = z.string().trim().min(1, "Write a message.").max(2000);
 
 function getString(formData: FormData, name: string) {
@@ -36,19 +54,11 @@ function isVisitorToken(token: string | undefined): token is string {
   return Boolean(token && visitorTokenPattern.test(token));
 }
 
-export async function startVisitorChat(formData: FormData): Promise<ChatActionResult> {
-  const parsed = startChatSchema.safeParse({
-    name: getString(formData, "name"),
-    email: getString(formData, "email"),
-    message: getString(formData, "message"),
-  });
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "Check your details and try again.",
-    };
-  }
-
+async function createVisitorConversation(input: {
+  name: string;
+  email: string | null;
+  message: string;
+}): Promise<ChatActionResult> {
   const cookieStore = await cookies();
   const existingToken = cookieStore.get(visitorCookieName)?.value;
   if (isVisitorToken(existingToken)) {
@@ -67,13 +77,13 @@ export async function startVisitorChat(formData: FormData): Promise<ChatActionRe
   const visitorTokenHash = hashVisitorToken(visitorToken);
   await getPrisma().chatConversation.create({
     data: {
-      name: parsed.data.name,
-      email: parsed.data.email,
+      name: input.name,
+      email: input.email,
       visitorTokenHash,
       messages: {
         create: {
           sender: "VISITOR",
-          body: parsed.data.message,
+          body: input.message,
         },
       },
     },
@@ -90,9 +100,9 @@ export async function startVisitorChat(formData: FormData): Promise<ChatActionRe
   let notificationWarning = false;
   try {
     await sendNewChatNotificationEmail({
-      name: parsed.data.name,
-      email: parsed.data.email,
-      message: parsed.data.message,
+      name: input.name,
+      email: input.email,
+      message: input.message,
     });
   } catch (error) {
     if (!(error instanceof EmailConfigurationError) && !(error instanceof ChatNotificationDeliveryError)) {
@@ -103,6 +113,56 @@ export async function startVisitorChat(formData: FormData): Promise<ChatActionRe
   }
 
   return { ok: true, notificationWarning };
+}
+
+export async function startVisitorChat(formData: FormData): Promise<ChatActionResult> {
+  const parsed = startChatSchema.safeParse({
+    name: getString(formData, "name"),
+    email: getString(formData, "email"),
+    message: getString(formData, "message"),
+  });
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Check your details and try again.",
+    };
+  }
+
+  return createVisitorConversation(parsed.data);
+}
+
+export async function startProjectInquiryChat(
+  formData: FormData,
+): Promise<ChatActionResult> {
+  const parsed = projectInquirySchema.safeParse({
+    customerNumber: getString(formData, "customerNumber"),
+    fullName: getString(formData, "fullName"),
+    contactEmail: getString(formData, "contactEmail"),
+    address: getString(formData, "address"),
+    projectDescription: getString(formData, "projectDescription"),
+  });
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Check your details and try again.",
+    };
+  }
+
+  const inquiry = parsed.data;
+  return createVisitorConversation({
+    name: inquiry.fullName,
+    email: inquiry.contactEmail || null,
+    message: [
+      "Project inquiry",
+      `Customer number: ${inquiry.customerNumber}`,
+      `Full name: ${inquiry.fullName}`,
+      `Contact email: ${inquiry.contactEmail || "Not provided"}`,
+      `Address: ${inquiry.address}`,
+      "",
+      "What would you like to build?",
+      inquiry.projectDescription,
+    ].join("\n"),
+  });
 }
 
 export async function readVisitorChat(): Promise<VisitorChatSnapshot | null> {

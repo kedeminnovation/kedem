@@ -139,7 +139,9 @@ function AdminChatInbox({ initialSnapshot }: { initialSnapshot: AdminChatSnapsho
                     </time>
                   </span>
                   <span className="mt-1 block truncate text-xs text-slate-500">
-                    {conversation.latestMessage ?? conversation.email}
+                    {conversation.latestMessage ??
+                      conversation.email ??
+                      "No contact email provided"}
                   </span>
                 </button>
               ))}
@@ -156,9 +158,13 @@ function AdminChatInbox({ initialSnapshot }: { initialSnapshot: AdminChatSnapsho
               <>
                 <header className="border-b border-slate-200 px-4 py-3 sm:px-6">
                   <h2 className="font-semibold">{selected.name}</h2>
-                  <a className="mt-1 block w-fit text-xs text-cyan-800 hover:underline" href={`mailto:${selected.email}`}>
-                    {selected.email}
-                  </a>
+                  {selected.email ? (
+                    <a className="mt-1 block w-fit text-xs text-cyan-800 hover:underline" href={`mailto:${selected.email}`}>
+                      {selected.email}
+                    </a>
+                  ) : (
+                    <p className="mt-1 text-xs text-slate-500">No contact email provided</p>
+                  )}
                 </header>
                 <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50 px-4 py-5 sm:px-6">
                   {snapshot.messages.map((message) => {

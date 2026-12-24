@@ -101,7 +101,7 @@ enum ChatMessageSender {
 model ChatConversation {
   id               String        @id @default(cuid())
   name             String
-  email            String
+  email            String?
   visitorTokenHash String        @unique
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt

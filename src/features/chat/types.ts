@@ -14,7 +14,7 @@ export type AdminChatSnapshot = {
   conversations: {
     id: string;
     name: string;
-    email: string;
+    email: string | null;
     updatedAt: string;
     latestMessage: string | null;
   }[];
@@ -22,7 +22,7 @@ export type AdminChatSnapshot = {
   selectedConversation: {
     id: string;
     name: string;
-    email: string;
+    email: string | null;
   } | null;
   messages: ChatMessageView[];
 };

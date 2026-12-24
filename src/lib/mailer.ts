@@ -104,7 +104,7 @@ export async function sendContactInquiryEmail(
 
 export async function sendNewChatNotificationEmail(chat: {
   name: string;
-  email: string;
+  email: string | null;
   message: string;
 }) {
   const recipients = [...new Set(
@@ -130,7 +130,7 @@ export async function sendNewChatNotificationEmail(chat: {
         "A visitor started a new chat on the Kedem Innovation website.",
         "",
         `Name: ${chat.name}`,
-        `Email: ${chat.email}`,
+        `Contact email: ${chat.email || "Not provided"}`,
         "",
         "First message:",
         chat.message,

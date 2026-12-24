@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import {
   readVisitorChat,
   sendVisitorChatMessage,
+  startProjectInquiryChat,
   startVisitorChat,
 } from "../actions";
 import type { VisitorChatSnapshot } from "../types";
@@ -42,6 +43,7 @@ function MessageTime({ value }: { value: string }) {
 
 function PublicChatWidget() {
   const [open, setOpen] = useState(false);
+  const [startMode, setStartMode] = useState<"chat" | "project">("chat");
   const [snapshot, setSnapshot] = useState<VisitorChatSnapshot | null | undefined>();
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -96,7 +98,9 @@ function PublicChatWidget() {
       setError(null);
       setNotice(null);
       try {
-        const result = await startVisitorChat(formData);
+        const result = startMode === "project"
+          ? await startProjectInquiryChat(formData)
+          : await startVisitorChat(formData);
         if (!result.ok) {
           setError(result.error ?? "We couldn't start the chat.");
           return;
@@ -159,49 +163,140 @@ function PublicChatWidget() {
           {snapshot === undefined ? (
             <div aria-label="Loading chat" className="flex-1 animate-pulse bg-slate-50" />
           ) : snapshot === null ? (
-            <form className="flex flex-1 flex-col gap-3 p-4" onSubmit={handleStart}>
+            <form className="flex-1 space-y-3 overflow-y-auto p-4" onSubmit={handleStart}>
+              <div aria-label="Choose a message type" className="grid grid-cols-2 rounded-xl bg-slate-100 p-1" role="group">
+                <button
+                  aria-pressed={startMode === "chat"}
+                  className={`rounded-lg px-2 py-2 text-xs font-semibold transition ${
+                    startMode === "chat"
+                      ? "bg-white text-cyan-800 shadow-sm"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                  onClick={() => setStartMode("chat")}
+                  type="button"
+                >
+                  Quick chat
+                </button>
+                <button
+                  aria-pressed={startMode === "project"}
+                  className={`rounded-lg px-2 py-2 text-xs font-semibold transition ${
+                    startMode === "project"
+                      ? "bg-white text-cyan-800 shadow-sm"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                  onClick={() => setStartMode("project")}
+                  type="button"
+                >
+                  Project inquiry
+                </button>
+              </div>
               <p className="text-sm leading-6 text-slate-600">
-                Tell us a little about yourself and how we can help. Your
-                conversation will stay available on this device.
+                {startMode === "project"
+                  ? "Share your project details and our team will follow up in this chat."
+                  : "Tell us a little about yourself and how we can help. Your conversation will stay available on this device."}
               </p>
-              <label className="grid gap-1.5 text-xs font-medium text-slate-700">
-                Your name
-                <input
-                  autoComplete="name"
-                  className="rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-cyan-700 focus:ring-2 focus:ring-cyan-100"
-                  maxLength={120}
-                  name="name"
-                  required
-                />
-              </label>
-              <label className="grid gap-1.5 text-xs font-medium text-slate-700">
-                Email
-                <input
-                  autoComplete="email"
-                  className="rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-cyan-700 focus:ring-2 focus:ring-cyan-100"
-                  maxLength={254}
-                  name="email"
-                  required
-                  type="email"
-                />
-              </label>
-              <label className="grid flex-1 gap-1.5 text-xs font-medium text-slate-700">
-                Message
-                <textarea
-                  className="min-h-24 flex-1 resize-none rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-cyan-700 focus:ring-2 focus:ring-cyan-100"
-                  maxLength={2000}
-                  name="message"
-                  placeholder="What would you like to discuss?"
-                  required
-                />
-              </label>
+              {startMode === "chat" ? (
+                <>
+                  <label className="grid gap-1.5 text-xs font-medium text-slate-700">
+                    Your name
+                    <input
+                      autoComplete="name"
+                      className="rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-cyan-700 focus:ring-2 focus:ring-cyan-100"
+                      maxLength={120}
+                      name="name"
+                      required
+                    />
+                  </label>
+                  <label className="grid gap-1.5 text-xs font-medium text-slate-700">
+                    Email
+                    <input
+                      autoComplete="email"
+                      className="rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-cyan-700 focus:ring-2 focus:ring-cyan-100"
+                      maxLength={254}
+                      name="email"
+                      required
+                      type="email"
+                    />
+                  </label>
+                  <label className="grid gap-1.5 text-xs font-medium text-slate-700">
+                    Message
+                    <textarea
+                      className="min-h-24 resize-y rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-cyan-700 focus:ring-2 focus:ring-cyan-100"
+                      maxLength={2000}
+                      name="message"
+                      placeholder="What would you like to discuss?"
+                      required
+                    />
+                  </label>
+                </>
+              ) : (
+                <>
+                  <label className="grid gap-1.5 text-xs font-medium text-slate-700">
+                    Customer number <span className="text-cyan-700">*</span>
+                    <input
+                      autoComplete="off"
+                      className="rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-cyan-700 focus:ring-2 focus:ring-cyan-100"
+                      maxLength={80}
+                      name="customerNumber"
+                      placeholder="Your customer number"
+                      required
+                    />
+                  </label>
+                  <label className="grid gap-1.5 text-xs font-medium text-slate-700">
+                    Full name <span className="text-cyan-700">*</span>
+                    <input
+                      autoComplete="name"
+                      className="rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-cyan-700 focus:ring-2 focus:ring-cyan-100"
+                      maxLength={120}
+                      name="fullName"
+                      placeholder="Your name"
+                      required
+                    />
+                  </label>
+                  <label className="grid gap-1.5 text-xs font-medium text-slate-700">
+                    Contact email <span className="font-normal text-slate-500">(optional)</span>
+                    <input
+                      autoComplete="email"
+                      className="rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-cyan-700 focus:ring-2 focus:ring-cyan-100"
+                      maxLength={254}
+                      name="contactEmail"
+                      placeholder="you@example.com"
+                      type="email"
+                    />
+                  </label>
+                  <label className="grid gap-1.5 text-xs font-medium text-slate-700">
+                    Address <span className="text-cyan-700">*</span>
+                    <textarea
+                      className="min-h-20 resize-y rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-cyan-700 focus:ring-2 focus:ring-cyan-100"
+                      maxLength={500}
+                      name="address"
+                      placeholder="Street, city, and country"
+                      required
+                    />
+                  </label>
+                  <label className="grid gap-1.5 text-xs font-medium text-slate-700">
+                    What would you like to build? <span className="text-cyan-700">*</span>
+                    <textarea
+                      className="min-h-24 resize-y rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-cyan-700 focus:ring-2 focus:ring-cyan-100"
+                      maxLength={3000}
+                      name="projectDescription"
+                      placeholder="Tell us about your idea, goals, or the challenge you want to solve."
+                      required
+                    />
+                  </label>
+                </>
+              )}
               {error && <p className="text-sm text-red-700" role="alert">{error}</p>}
               <button
                 className="rounded-lg bg-cyan-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-cyan-800 disabled:cursor-wait disabled:opacity-60"
                 disabled={pending}
                 type="submit"
               >
-                {pending ? "Starting chat…" : "Start chat"}
+                {pending
+                  ? "Sending…"
+                  : startMode === "project"
+                    ? "Send project inquiry"
+                    : "Start chat"}
               </button>
             </form>
           ) : (
