@@ -4,6 +4,7 @@ import { z } from "zod";
 import {
   ContactEmailDeliveryError,
   EmailConfigurationError,
+  getAdminEmailRecipients,
   sendContactInquiryEmail,
 } from "@/lib/mailer";
 import { readSiteContent } from "@/features/marketing/lib/site-content-store";
@@ -56,13 +57,14 @@ export async function submitContactInquiry(
   }
 
   const content = await readSiteContent();
-  if (!content.contact.email) {
+  const recipient = content.contact.email || getAdminEmailRecipients()[0];
+  if (!recipient) {
     console.error("Contact inquiry could not be sent because no recipient email is configured.");
     return { error: "The contact form is temporarily unavailable. Please try again later." };
   }
 
   try {
-    await sendContactInquiryEmail(content.contact.email, inquiry.data);
+    await sendContactInquiryEmail(recipient, inquiry.data);
   } catch (error) {
     if (error instanceof EmailConfigurationError) {
       console.error("Contact inquiry could not be sent because SMTP settings are incomplete.");

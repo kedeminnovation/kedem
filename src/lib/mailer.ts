@@ -52,6 +52,17 @@ function createMailer() {
   };
 }
 
+export function getAdminEmailRecipients() {
+  return [
+    ...new Set(
+      (process.env.ADMIN_EMAILS ?? "")
+        .split(",")
+        .map((email) => email.trim())
+        .filter(Boolean),
+    ),
+  ];
+}
+
 export async function sendAdminOtpEmail(email: string, code: string) {
   const { from, transporter } = createMailer();
 
@@ -107,12 +118,7 @@ export async function sendNewChatNotificationEmail(chat: {
   email: string | null;
   message: string;
 }) {
-  const recipients = [...new Set(
-    (process.env.ADMIN_EMAILS ?? "")
-      .split(",")
-      .map((email) => email.trim())
-      .filter(Boolean),
-  )];
+  const recipients = getAdminEmailRecipients();
   if (recipients.length === 0) throw new EmailConfigurationError();
 
   const { from, transporter } = createMailer();
