@@ -30,3 +30,27 @@ export async function updateContactInquiryStatus(
   revalidatePath("/admin");
   return { success: "Inquiry status updated." };
 }
+
+export async function deleteContactInquiry(
+  inquiryId: string,
+  _previousState: AdminActionState,
+  _formData: FormData,
+): Promise<AdminActionState> {
+  void _previousState;
+  void _formData;
+
+  const admin = await getVerifiedAdminSession();
+  if (!admin) return { error: "Your verified admin session is required to manage inquiries." };
+
+  const validInquiryId = z.string().min(1).max(64).safeParse(inquiryId);
+  if (!validInquiryId.success) return { error: "This inquiry could not be found." };
+
+  const deleted = await getPrisma().contactInquiry.deleteMany({
+    where: { id: validInquiryId.data },
+  });
+  if (deleted.count !== 1) return { error: "This inquiry no longer exists. Refresh and try again." };
+
+  revalidatePath("/admin/inquiries");
+  revalidatePath("/admin");
+  return { success: "Inquiry deleted." };
+}

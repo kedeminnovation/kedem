@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { moveProject } from "@/features/admin/projects/actions";
+import { deleteProject, moveProject } from "@/features/admin/projects/actions";
 import { ProjectCreateForm } from "@/features/admin/projects/project-create-form";
 import {
   projectStatusLabels,
@@ -52,6 +52,27 @@ export function AdminProjectsManager({ projects }: { projects: ProjectSummary[] 
       } catch (requestError) {
         console.error("Could not reorder projects.", requestError);
         setError("The project order could not be saved. Please try again.");
+      }
+    });
+  }
+
+  function removeProject(projectId: string, title: string) {
+    if (!window.confirm(`Permanently delete "${title}" and all its tasks? This cannot be undone.`)) {
+      return;
+    }
+
+    startTransition(async () => {
+      setError(null);
+      try {
+        const result = await deleteProject(projectId);
+        if (result.error) {
+          setError(result.error);
+          return;
+        }
+        router.refresh();
+      } catch (requestError) {
+        console.error("Could not delete the project.", requestError);
+        setError("The project could not be deleted. Please try again.");
       }
     });
   }
@@ -164,7 +185,7 @@ export function AdminProjectsManager({ projects }: { projects: ProjectSummary[] 
                       </span>
                     </div>
                   </Link>
-                  <div className="flex items-center gap-2 sm:justify-end">
+                  <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                     <button
                       aria-label={`Move ${project.title} up`}
                       className="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-35"
@@ -189,6 +210,14 @@ export function AdminProjectsManager({ projects }: { projects: ProjectSummary[] 
                     >
                       Details
                     </Link>
+                    <button
+                      className="min-h-9 rounded-lg border border-rose-200 px-3 text-xs font-semibold text-rose-800 hover:bg-rose-50 disabled:cursor-wait disabled:opacity-60"
+                      disabled={pending}
+                      onClick={() => removeProject(project.id, project.title)}
+                      type="button"
+                    >
+                      Delete
+                    </button>
                   </div>
                 </article>
               );

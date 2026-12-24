@@ -3,7 +3,11 @@
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { readAdminChat, sendAdminChatMessage } from "../actions";
+import {
+  deleteAdminChatConversation,
+  readAdminChat,
+  sendAdminChatMessage,
+} from "../actions";
 import type { AdminChatSnapshot } from "../types";
 import { AdminSignOutButton } from "@/features/admin/components/admin-sign-out-button";
 
@@ -91,6 +95,40 @@ function AdminChatInbox({ initialSnapshot }: { initialSnapshot: AdminChatSnapsho
     });
   }
 
+  function handleDeleteSelected() {
+    if (!selected || pending) return;
+    if (
+      !window.confirm(
+        `Permanently delete ${selected.name} and every message in this conversation? This cannot be undone.`,
+      )
+    ) {
+      return;
+    }
+
+    startTransition(async () => {
+      setError(null);
+      try {
+        const result = await deleteAdminChatConversation(selected.id);
+        if (!result.ok) {
+          setError(result.error ?? "The conversation could not be deleted.");
+          return;
+        }
+
+        const nextSnapshot = await readAdminChat();
+        if (!nextSnapshot) {
+          router.replace("/admin/login");
+          return;
+        }
+        setSnapshot(nextSnapshot);
+        setSelectedId(nextSnapshot.selectedConversationId);
+        setDraft("");
+      } catch (requestError) {
+        console.error("Could not delete the admin chat conversation.", requestError);
+        setError("The conversation could not be deleted. Please try again.");
+      }
+    });
+  }
+
   const selected = snapshot.selectedConversation;
 
   return (
@@ -108,7 +146,15 @@ function AdminChatInbox({ initialSnapshot }: { initialSnapshot: AdminChatSnapsho
               Visitor conversations are saved in Neon and refresh automatically.
             </p>
           </div>
-          <AdminSignOutButton />
+          <div className="flex items-center gap-3">
+            <Link
+              className="rounded-xl border border-cyan-200 bg-white px-3 py-2 text-sm font-medium text-cyan-900 hover:bg-cyan-50"
+              href="/admin/inquiries"
+            >
+              Project inquiries
+            </Link>
+            <AdminSignOutButton />
+          </div>
         </header>
 
         <section className="grid min-h-[min(72vh,52rem)] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_8px_35px_rgba(15,35,65,0.07)] lg:grid-cols-[20rem_minmax(0,1fr)]">
@@ -156,15 +202,25 @@ function AdminChatInbox({ initialSnapshot }: { initialSnapshot: AdminChatSnapsho
           <div className="flex min-h-[28rem] flex-col">
             {selected ? (
               <>
-                <header className="border-b border-slate-200 px-4 py-3 sm:px-6">
-                  <h2 className="font-semibold">{selected.name}</h2>
-                  {selected.email ? (
-                    <a className="mt-1 block w-fit text-xs text-cyan-800 hover:underline" href={`mailto:${selected.email}`}>
-                      {selected.email}
-                    </a>
-                  ) : (
-                    <p className="mt-1 text-xs text-slate-500">No contact email provided</p>
-                  )}
+                <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-6">
+                  <div>
+                    <h2 className="font-semibold">{selected.name}</h2>
+                    {selected.email ? (
+                      <a className="mt-1 block w-fit text-xs text-cyan-800 hover:underline" href={`mailto:${selected.email}`}>
+                        {selected.email}
+                      </a>
+                    ) : (
+                      <p className="mt-1 text-xs text-slate-500">No contact email provided</p>
+                    )}
+                  </div>
+                  <button
+                    className="min-h-9 rounded-lg border border-rose-200 px-3 text-xs font-semibold text-rose-800 hover:bg-rose-50 disabled:cursor-wait disabled:opacity-60"
+                    disabled={pending}
+                    onClick={handleDeleteSelected}
+                    type="button"
+                  >
+                    {pending ? "Working…" : "Delete person & messages"}
+                  </button>
                 </header>
                 <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50 px-4 py-5 sm:px-6">
                   {snapshot.messages.map((message) => {

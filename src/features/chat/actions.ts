@@ -2,6 +2,7 @@
 
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getVerifiedAdminSession } from "@/lib/admin-session";
 import {
@@ -264,4 +265,28 @@ export async function sendAdminChatMessage(
   return saved
     ? { ok: true }
     : { ok: false, error: "That conversation no longer exists." };
+}
+
+export async function deleteAdminChatConversation(
+  conversationId: string,
+): Promise<ChatActionResult> {
+  if (!(await getVerifiedAdminSession())) {
+    return { ok: false, error: "Your verified admin session is required to delete chats." };
+  }
+
+  const validConversationId = z.string().min(1).max(64).safeParse(conversationId);
+  if (!validConversationId.success) {
+    return { ok: false, error: "Select a valid conversation." };
+  }
+
+  const deleted = await getPrisma().chatConversation.deleteMany({
+    where: { id: validConversationId.data },
+  });
+  if (deleted.count !== 1) {
+    return { ok: false, error: "That conversation no longer exists." };
+  }
+
+  revalidatePath("/admin/messages");
+  revalidatePath("/admin");
+  return { ok: true };
 }

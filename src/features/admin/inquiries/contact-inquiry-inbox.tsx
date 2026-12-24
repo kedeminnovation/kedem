@@ -4,7 +4,10 @@ import { useActionState } from "react";
 import Link from "next/link";
 import { AdminSignOutButton } from "@/features/admin/components/admin-sign-out-button";
 import type { AdminActionState } from "@/features/admin/lib/action-state";
-import { updateContactInquiryStatus } from "@/features/admin/inquiries/actions";
+import {
+  deleteContactInquiry,
+  updateContactInquiryStatus,
+} from "@/features/admin/inquiries/actions";
 import {
   contactInquiryStatusLabels,
   type ContactInquiryStatusValue,
@@ -35,6 +38,10 @@ function InquiryCard({ inquiry }: { inquiry: ContactInquiryView }) {
     updateContactInquiryStatus.bind(null, inquiry.id),
     initialState,
   );
+  const [deleteState, deleteFormAction, deletePending] = useActionState(
+    deleteContactInquiry.bind(null, inquiry.id),
+    initialState,
+  );
 
   return (
     <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_4px_20px_rgba(15,35,65,0.035)] sm:p-6">
@@ -50,26 +57,46 @@ function InquiryCard({ inquiry }: { inquiry: ContactInquiryView }) {
             Customer number: {inquiry.customerNumber} · Received {formatDate(inquiry.createdAt)}
           </p>
         </div>
-        <form action={formAction} className="flex items-center gap-2">
-          <label className="sr-only" htmlFor={`inquiry-status-${inquiry.id}`}>Inquiry status</label>
-          <select
-            className={selectClass}
-            defaultValue={inquiry.status}
-            id={`inquiry-status-${inquiry.id}`}
-            name="status"
+        <div className="flex flex-wrap items-center gap-2">
+          <form action={formAction} className="flex items-center gap-2">
+            <label className="sr-only" htmlFor={`inquiry-status-${inquiry.id}`}>Inquiry status</label>
+            <select
+              className={selectClass}
+              defaultValue={inquiry.status}
+              disabled={pending || deletePending}
+              id={`inquiry-status-${inquiry.id}`}
+              name="status"
+            >
+              {statusValues.map((status) => (
+                <option key={status} value={status}>{contactInquiryStatusLabels[status]}</option>
+              ))}
+            </select>
+            <button
+              className="min-h-10 rounded-lg bg-[#082443] px-3 text-xs font-semibold text-white hover:bg-cyan-900 disabled:cursor-wait disabled:opacity-60"
+              disabled={pending || deletePending}
+              type="submit"
+            >
+              {pending ? "Saving…" : "Update"}
+            </button>
+          </form>
+          <form
+            action={deleteFormAction}
+            className="flex items-center"
+            onSubmit={(event) => {
+              if (!window.confirm(`Permanently delete ${inquiry.name}'s inquiry? This cannot be undone.`)) {
+                event.preventDefault();
+              }
+            }}
           >
-            {statusValues.map((status) => (
-              <option key={status} value={status}>{contactInquiryStatusLabels[status]}</option>
-            ))}
-          </select>
-          <button
-            className="min-h-10 rounded-lg bg-[#082443] px-3 text-xs font-semibold text-white hover:bg-cyan-900 disabled:cursor-wait disabled:opacity-60"
-            disabled={pending}
-            type="submit"
-          >
-            {pending ? "Saving…" : "Update"}
-          </button>
-        </form>
+            <button
+              className="min-h-10 rounded-lg border border-rose-200 px-3 text-xs font-semibold text-rose-800 hover:bg-rose-50 disabled:cursor-wait disabled:opacity-60"
+              disabled={deletePending || pending}
+              type="submit"
+            >
+              {deletePending ? "Deleting…" : "Delete inquiry"}
+            </button>
+          </form>
+        </div>
       </header>
 
       <dl className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -97,6 +124,7 @@ function InquiryCard({ inquiry }: { inquiry: ContactInquiryView }) {
 
       {state.error && <p className="mt-4 text-sm text-red-700" role="alert">{state.error}</p>}
       {state.success && <p className="mt-4 text-sm text-emerald-700" role="status">{state.success}</p>}
+      {deleteState.error && <p className="mt-4 text-sm text-red-700" role="alert">{deleteState.error}</p>}
     </article>
   );
 }

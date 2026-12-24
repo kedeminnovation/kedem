@@ -165,6 +165,24 @@ export async function updateProject(
   return { success: "Project details saved." };
 }
 
+export async function deleteProject(projectId: string): Promise<{ error?: string }> {
+  const admin = await getVerifiedAdminSession();
+  if (!admin) return { error: "Your verified admin session is required to manage projects." };
+
+  const validProjectId = z.string().min(1).max(64).safeParse(projectId);
+  if (!validProjectId.success) return { error: "This project could not be found." };
+
+  const deleted = await getPrisma().project.deleteMany({
+    where: { id: validProjectId.data },
+  });
+  if (deleted.count !== 1) {
+    return { error: "This project no longer exists. Refresh and try again." };
+  }
+
+  revalidateProjectViews(validProjectId.data);
+  return {};
+}
+
 export async function addProjectTask(
   projectId: string,
   _previousState: AdminActionState,
