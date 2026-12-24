@@ -92,3 +92,40 @@ model SiteContent {
   updatedAt DateTime @updatedAt
   updatedBy String?
 }
+
+enum ChatMessageSender {
+  VISITOR
+  ADMIN
+}
+
+model ChatConversation {
+  id               String        @id @default(cuid())
+  name             String
+  email            String
+  visitorTokenHash String        @unique
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  messages         ChatMessage[]
+
+  @@index([updatedAt])
+}
+
+model ChatMessage {
+  id             String            @id @default(cuid())
+  conversationId String
+  sender         ChatMessageSender
+  body           String            @db.Text
+  createdAt      DateTime          @default(now())
+  conversation   ChatConversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+}
+
+model ChatRateLimit {
+  bucketKey       String   @id
+  windowStartedAt DateTime @default(now())
+  requestCount    Int      @default(0)
+  updatedAt       DateTime @updatedAt
+
+  @@index([updatedAt])
+}

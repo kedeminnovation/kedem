@@ -7,7 +7,7 @@ const navigation = [
   { label: "Overview", icon: "overview", active: true },
   { label: "Projects", icon: "projects" },
   { label: "Services", icon: "services" },
-  { label: "Enquiries", icon: "enquiries" },
+  { label: "Messages", icon: "enquiries", href: "/admin/messages" },
   { label: "Website content", icon: "content", href: "/admin/content" },
 ] as const;
 
@@ -20,9 +20,9 @@ const metrics = [
     tone: "cyan",
   },
   {
-    label: "Open enquiries",
+    label: "Guest chats",
     value: "—",
-    note: "Live data not connected",
+    note: "Saved in Neon",
     icon: "enquiries",
     tone: "violet",
   },
@@ -51,6 +51,14 @@ type DashboardIconName =
   | "settings"
   | "external"
   | "arrow";
+
+type DashboardMetric = {
+  label: string;
+  value: string;
+  note: string;
+  icon: DashboardIconName;
+  tone: "cyan" | "violet" | "blue" | "amber";
+};
 
 function DashboardIcon({
   name,
@@ -255,7 +263,7 @@ function AdminSidebar() {
 function MetricCard({
   metric,
 }: {
-  metric: (typeof metrics)[number];
+  metric: DashboardMetric;
 }) {
   const tones = {
     cyan: "bg-cyan-50 text-cyan-700 ring-cyan-100",
@@ -287,7 +295,13 @@ function MetricCard({
   );
 }
 
-function AdminDashboard() {
+function AdminDashboard({ guestChatCount }: { guestChatCount: number }) {
+  const dashboardMetrics: DashboardMetric[] = metrics.map((metric) =>
+    metric.label === "Guest chats"
+      ? { ...metric, value: String(guestChatCount) }
+      : metric,
+  );
+
   return (
     <div className="min-h-screen bg-[#f4f7fb] text-slate-900 lg:flex">
       <AdminSidebar />
@@ -398,7 +412,7 @@ function AdminDashboard() {
               <span className="text-xs text-slate-400">Awaiting data</span>
             </div>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              {metrics.map((metric) => (
+              {dashboardMetrics.map((metric) => (
                 <MetricCard key={metric.label} metric={metric} />
               ))}
             </div>

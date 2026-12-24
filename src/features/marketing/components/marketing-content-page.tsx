@@ -8,6 +8,7 @@ import {
   MarketingServicesPage,
 } from "./marketing-home";
 import { readSiteContent } from "../lib/site-content-store";
+import { PublicChatWidget } from "@/features/chat/components/public-chat-widget";
 
 type MarketingPageName =
   | "about"
@@ -36,7 +37,12 @@ async function PageContent({ page }: { page: MarketingPageName }) {
   if (process.env.DATABASE_URL) await connection();
   const content = await readSiteContent();
   const Page = pageComponents[page];
-  return <Page content={content} />;
+  return (
+    <>
+      <Page content={content} />
+      <PublicChatWidget />
+    </>
+  );
 }
 
 function PageLoading() {

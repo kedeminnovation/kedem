@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { MarketingHome } from "@/features/marketing/components/marketing-home";
+import { PublicChatWidget } from "@/features/chat/components/public-chat-widget";
 import { readSiteContent } from "@/features/marketing/lib/site-content-store";
 
 export default function Home() {
@@ -14,7 +15,12 @@ export default function Home() {
 async function HomeContent() {
   if (process.env.DATABASE_URL) await connection();
   const content = await readSiteContent();
-  return <MarketingHome content={content} />;
+  return (
+    <>
+      <MarketingHome content={content} />
+      <PublicChatWidget />
+    </>
+  );
 }
 
 function HomeLoading() {

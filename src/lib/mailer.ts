@@ -16,6 +16,13 @@ export class ContactEmailDeliveryError extends Error {
   }
 }
 
+export class ChatNotificationDeliveryError extends Error {
+  constructor() {
+    super("The new chat notification email could not be delivered.");
+    this.name = "ChatNotificationDeliveryError";
+  }
+}
+
 export class EmailConfigurationError extends Error {
   constructor() {
     super("SMTP settings are incomplete.");
@@ -92,5 +99,46 @@ export async function sendContactInquiryEmail(
     });
   } catch {
     throw new ContactEmailDeliveryError();
+  }
+}
+
+export async function sendNewChatNotificationEmail(chat: {
+  name: string;
+  email: string;
+  message: string;
+}) {
+  const recipients = [...new Set(
+    (process.env.ADMIN_EMAILS ?? "")
+      .split(",")
+      .map((email) => email.trim())
+      .filter(Boolean),
+  )];
+  if (recipients.length === 0) throw new EmailConfigurationError();
+
+  const { from, transporter } = createMailer();
+  const siteUrl = process.env.BETTER_AUTH_URL?.replace(/\/+$/, "");
+  const inboxUrl = siteUrl
+    ? `${siteUrl}/admin/messages`
+    : "/admin/messages";
+  try {
+    await transporter.sendMail({
+      from,
+      to: recipients[0],
+      ...(recipients.length > 1 ? { bcc: recipients.slice(1) } : {}),
+      subject: "New guest chat on Kedem Innovation",
+      text: [
+        "A visitor started a new chat on the Kedem Innovation website.",
+        "",
+        `Name: ${chat.name}`,
+        `Email: ${chat.email}`,
+        "",
+        "First message:",
+        chat.message,
+        "",
+        `Open the admin inbox to reply: ${inboxUrl}`,
+      ].join("\n"),
+    });
+  } catch {
+    throw new ChatNotificationDeliveryError();
   }
 }
