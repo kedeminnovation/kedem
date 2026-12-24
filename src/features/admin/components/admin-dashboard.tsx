@@ -5,7 +5,7 @@ import { AdminSignOutButton } from "@/features/admin/components/admin-sign-out-b
 
 const navigation = [
   { label: "Overview", icon: "overview", active: true },
-  { label: "Projects", icon: "projects" },
+  { label: "Projects", icon: "projects", href: "/admin/projects" },
   { label: "Services", icon: "services" },
   { label: "Messages", icon: "enquiries", href: "/admin/messages" },
   { label: "Website content", icon: "content", href: "/admin/content" },
@@ -15,7 +15,7 @@ const metrics = [
   {
     label: "Active projects",
     value: "—",
-    note: "Live data not connected",
+    note: "Confirmed or building",
     icon: "projects",
     tone: "cyan",
   },
@@ -295,11 +295,19 @@ function MetricCard({
   );
 }
 
-function AdminDashboard({ guestChatCount }: { guestChatCount: number }) {
+function AdminDashboard({
+  activeProjectCount,
+  guestChatCount,
+}: {
+  activeProjectCount: number;
+  guestChatCount: number;
+}) {
   const dashboardMetrics: DashboardMetric[] = metrics.map((metric) =>
     metric.label === "Guest chats"
       ? { ...metric, value: String(guestChatCount) }
-      : metric,
+      : metric.label === "Active projects"
+        ? { ...metric, value: String(activeProjectCount) }
+        : metric,
   );
 
   return (
@@ -397,10 +405,10 @@ function AdminDashboard({ guestChatCount }: { guestChatCount: number }) {
             </span>
             <p className="text-sm leading-6 text-slate-600">
               <strong className="font-semibold text-slate-900">
-                Website content is connected.
+                Projects and website content are connected.
               </strong>{" "}
-              Workspace metrics and project management will be enabled as those
-              data modules are implemented.
+              Track project status, delivery progress, and assignees in the
+              private Projects workspace.
             </p>
           </div>
 

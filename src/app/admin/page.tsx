@@ -16,8 +16,19 @@ export default function AdminPage() {
 async function AdminPageContent() {
   if (getAuthConfigurationError()) redirect("/admin/login");
   if (!(await getVerifiedAdminSession())) redirect("/admin/login");
-  const guestChatCount = await getPrisma().chatConversation.count();
-  return <AdminDashboard guestChatCount={guestChatCount} />;
+  const prisma = getPrisma();
+  const [guestChatCount, activeProjectCount] = await Promise.all([
+    prisma.chatConversation.count(),
+    prisma.project.count({
+      where: { status: { in: ["CONFIRMED", "IN_PROGRESS"] } },
+    }),
+  ]);
+  return (
+    <AdminDashboard
+      activeProjectCount={activeProjectCount}
+      guestChatCount={guestChatCount}
+    />
+  );
 }
 
 function AdminLoading() {

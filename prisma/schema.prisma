@@ -98,6 +98,29 @@ enum ChatMessageSender {
   ADMIN
 }
 
+enum ProjectStatus {
+  REQUESTED
+  CONFIRMED
+  IN_PROGRESS
+  ON_HOLD
+  COMPLETED
+  CANCELLED
+}
+
+enum ProjectTaskArea {
+  DESIGN
+  FRONTEND
+  BACKEND
+  QA
+  OTHER
+}
+
+enum ProjectTaskStatus {
+  TODO
+  IN_PROGRESS
+  COMPLETED
+}
+
 model ChatConversation {
   id               String        @id @default(cuid())
   name             String
@@ -108,6 +131,42 @@ model ChatConversation {
   messages         ChatMessage[]
 
   @@index([updatedAt])
+}
+
+model Project {
+  id          String          @id @default(cuid())
+  title       String
+  clientName  String
+  clientEmail String?
+  description String          @db.Text
+  status      ProjectStatus   @default(REQUESTED)
+  assignedTo  String?
+  startDate   DateTime?
+  targetDate  DateTime?
+  sortOrder   Int             @default(0)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  tasks       ProjectTask[]
+
+  @@index([sortOrder, createdAt])
+  @@index([status, updatedAt])
+}
+
+model ProjectTask {
+  id          String            @id @default(cuid())
+  projectId   String
+  title       String
+  area        ProjectTaskArea   @default(OTHER)
+  description String            @default("") @db.Text
+  status      ProjectTaskStatus @default(TODO)
+  assignedTo  String?
+  sortOrder   Int               @default(0)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  project     Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, sortOrder, createdAt])
+  @@index([status])
 }
 
 model ChatMessage {
