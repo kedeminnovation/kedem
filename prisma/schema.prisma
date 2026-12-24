@@ -225,6 +225,23 @@ model FinanceEntry {
   @@index([category, entryDate])
 }
 
+model WebsiteVisitSession {
+  id        String   @id @default(cuid())
+  ipAddress String   @db.VarChar(45)
+  startedAt DateTime @default(now())
+  lastSeenAt DateTime @default(now()) @updatedAt
+
+  @@index([ipAddress, startedAt])
+  @@index([ipAddress, lastSeenAt])
+  @@index([startedAt])
+}
+
+model WebsiteAnalyticsState {
+  id            String   @id
+  lastCleanupAt DateTime @default(now())
+  updatedAt     DateTime @default(now()) @updatedAt
+}
+
 model ChatMessage {
   id             String            @id @default(cuid())
   conversationId String

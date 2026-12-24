@@ -194,6 +194,9 @@ function Footer({
             </a>
           </div>
         </div>
+        <p className="mt-4 max-w-3xl text-[0.68rem] leading-5 text-slate-500">
+          We use visitor IP addresses to count website sessions. Visit records are deleted after 12 months.
+        </p>
       </div>
     </footer>
   );

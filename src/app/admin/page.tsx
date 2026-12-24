@@ -4,6 +4,7 @@ import { AdminDashboard } from "@/features/admin/components/admin-dashboard";
 import { getAuthConfigurationError } from "@/lib/auth-config";
 import { getVerifiedAdminSession } from "@/lib/admin-session";
 import { getPrisma } from "@/lib/prisma";
+import { getVisitorAnalyticsSummary } from "@/features/admin/analytics/data";
 import type { FinanceTotals } from "@/features/admin/audit/types";
 import type { ProjectStatusCounts } from "@/features/admin/projects/types";
 
@@ -25,6 +26,7 @@ async function AdminPageContent() {
     deletedProjectCount,
     newInquiryCount,
     financeTotalsByType,
+    visitorSummary,
   ] = await Promise.all([
     prisma.chatConversation.count(),
     prisma.project.groupBy({
@@ -38,6 +40,7 @@ async function AdminPageContent() {
       by: ["type"],
       _sum: { amount: true },
     }),
+    getVisitorAnalyticsSummary(),
   ]);
   const projectStatusCounts: ProjectStatusCounts = {
     REQUESTED: 0,
@@ -64,6 +67,8 @@ async function AdminPageContent() {
       guestChatCount={guestChatCount}
       newInquiryCount={newInquiryCount}
       projectStatusCounts={projectStatusCounts}
+      uniqueVisitorCount={visitorSummary.uniqueIpCount}
+      visitorVisitsThisMonth={visitorSummary.visitsThisMonth}
     />
   );
 }

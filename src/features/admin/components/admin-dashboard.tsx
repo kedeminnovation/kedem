@@ -15,6 +15,7 @@ const navigation = [
   { label: "Services", icon: "services" },
   { label: "Messages", icon: "enquiries", href: "/admin/messages" },
   { label: "Project inquiries", icon: "enquiries", href: "/admin/inquiries" },
+  { label: "Analytics", icon: "visitors", href: "/admin/analytics" },
   { label: "Audit", icon: "audit", href: "/admin/audit" },
   { label: "Website content", icon: "content", href: "/admin/content" },
 ] as const;
@@ -35,6 +36,14 @@ const metrics = [
     icon: "enquiries",
     tone: "blue",
     href: "/admin/inquiries",
+  },
+  {
+    label: "Visitors",
+    value: "—",
+    note: "Visits and IP history",
+    icon: "visitors",
+    tone: "cyan",
+    href: "/admin/analytics",
   },
   {
     label: "Published services",
@@ -58,6 +67,7 @@ type DashboardIconName =
   | "projects"
   | "services"
   | "audit"
+  | "visitors"
   | "enquiries"
   | "content"
   | "settings"
@@ -106,6 +116,12 @@ function DashboardIcon({
         <path d="M4 19V5m0 14h16" />
         <path d="m7 15 3-4 3 2 5-7" />
         <circle cx="18" cy="6" r="1" />
+      </>
+    ),
+    visitors: (
+      <>
+        <circle cx="9" cy="8" r="3" />
+        <path d="M3 20v-1a6 6 0 0 1 12 0v1M16 11a3 3 0 1 0-1.6-5.5M18 14a5 5 0 0 1 3 4v2" />
       </>
     ),
     enquiries: (
@@ -386,17 +402,27 @@ function AdminDashboard({
   newInquiryCount,
   projectStatusCounts,
   financeTotals,
+  uniqueVisitorCount,
+  visitorVisitsThisMonth,
 }: {
   guestChatCount: number;
   newInquiryCount: number;
   projectStatusCounts: ProjectStatusCounts;
   financeTotals: FinanceTotals;
+  uniqueVisitorCount: number;
+  visitorVisitsThisMonth: number;
 }) {
   const dashboardMetrics: DashboardMetric[] = metrics.map((metric) =>
     metric.label === "Guest chats"
       ? { ...metric, value: String(guestChatCount) }
       : metric.label === "New inquiries"
           ? { ...metric, value: String(newInquiryCount) }
+          : metric.label === "Visitors"
+            ? {
+                ...metric,
+                value: String(uniqueVisitorCount),
+                note: `${visitorVisitsThisMonth} visits this month`,
+              }
         : metric,
   );
 
