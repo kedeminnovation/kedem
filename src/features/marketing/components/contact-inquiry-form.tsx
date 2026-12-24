@@ -117,6 +117,14 @@ function ContactInquiryForm() {
               {state.success}
             </p>
           )}
+          {state.warning && (
+            <p
+              className="rounded-xl border border-amber-300/20 bg-amber-400/10 px-4 py-3 text-sm leading-6 text-amber-100"
+              role="status"
+            >
+              {state.warning}
+            </p>
+          )}
 
           <button
             className="group inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-cyan-200 px-5 py-3 text-sm font-semibold text-[#082443] transition hover:-translate-y-0.5 hover:bg-cyan-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200 disabled:cursor-wait disabled:opacity-60 sm:w-auto"

@@ -17,16 +17,18 @@ async function AdminPageContent() {
   if (getAuthConfigurationError()) redirect("/admin/login");
   if (!(await getVerifiedAdminSession())) redirect("/admin/login");
   const prisma = getPrisma();
-  const [guestChatCount, activeProjectCount] = await Promise.all([
+  const [guestChatCount, activeProjectCount, newInquiryCount] = await Promise.all([
     prisma.chatConversation.count(),
     prisma.project.count({
       where: { status: { in: ["CONFIRMED", "IN_PROGRESS"] } },
     }),
+    prisma.contactInquiry.count({ where: { status: "NEW" } }),
   ]);
   return (
     <AdminDashboard
       activeProjectCount={activeProjectCount}
       guestChatCount={guestChatCount}
+      newInquiryCount={newInquiryCount}
     />
   );
 }

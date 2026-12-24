@@ -121,6 +121,12 @@ enum ProjectTaskStatus {
   COMPLETED
 }
 
+enum ContactInquiryStatus {
+  NEW
+  CONTACTED
+  CLOSED
+}
+
 model ChatConversation {
   id               String        @id @default(cuid())
   name             String
@@ -167,6 +173,21 @@ model ProjectTask {
 
   @@index([projectId, sortOrder, createdAt])
   @@index([status])
+}
+
+model ContactInquiry {
+  id                 String               @id @default(cuid())
+  customerNumber     String
+  name               String
+  contactEmail       String?
+  address            String               @db.Text
+  projectDescription String               @db.Text
+  status             ContactInquiryStatus @default(NEW)
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  @@index([createdAt])
+  @@index([status, createdAt])
 }
 
 model ChatMessage {

@@ -8,6 +8,7 @@ const navigation = [
   { label: "Projects", icon: "projects", href: "/admin/projects" },
   { label: "Services", icon: "services" },
   { label: "Messages", icon: "enquiries", href: "/admin/messages" },
+  { label: "Project inquiries", icon: "enquiries", href: "/admin/inquiries" },
   { label: "Website content", icon: "content", href: "/admin/content" },
 ] as const;
 
@@ -25,6 +26,13 @@ const metrics = [
     note: "Saved in Neon",
     icon: "enquiries",
     tone: "violet",
+  },
+  {
+    label: "New inquiries",
+    value: "—",
+    note: "Contact form submissions",
+    icon: "enquiries",
+    tone: "blue",
   },
   {
     label: "Published services",
@@ -298,15 +306,19 @@ function MetricCard({
 function AdminDashboard({
   activeProjectCount,
   guestChatCount,
+  newInquiryCount,
 }: {
   activeProjectCount: number;
   guestChatCount: number;
+  newInquiryCount: number;
 }) {
   const dashboardMetrics: DashboardMetric[] = metrics.map((metric) =>
     metric.label === "Guest chats"
       ? { ...metric, value: String(guestChatCount) }
       : metric.label === "Active projects"
         ? { ...metric, value: String(activeProjectCount) }
+        : metric.label === "New inquiries"
+          ? { ...metric, value: String(newInquiryCount) }
         : metric,
   );
 
@@ -419,7 +431,7 @@ function AdminDashboard({
               </h3>
               <span className="text-xs text-slate-400">Awaiting data</span>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
               {dashboardMetrics.map((metric) => (
                 <MetricCard key={metric.label} metric={metric} />
               ))}

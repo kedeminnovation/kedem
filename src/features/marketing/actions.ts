@@ -7,11 +7,14 @@ import {
   getAdminEmailRecipients,
   sendContactInquiryEmail,
 } from "@/lib/mailer";
+import { getPrisma } from "@/lib/prisma";
+import { consumeIpRateLimit } from "@/lib/ip-rate-limit";
 import { readSiteContent } from "@/features/marketing/lib/site-content-store";
 
 export type ContactFormState = {
   error?: string;
   success?: string;
+  warning?: string;
 };
 
 const inquirySchema = z.object({
@@ -56,26 +59,49 @@ export async function submitContactInquiry(
     return { error: inquiry.error.issues[0]?.message ?? "Check your details and try again." };
   }
 
+  if (!(await consumeIpRateLimit("contact-inquiry", 4, 60 * 60_000))) {
+    return { error: "Too many inquiries were submitted from this network. Please try again later." };
+  }
+
+  await getPrisma().contactInquiry.create({
+    data: {
+      customerNumber: inquiry.data.customerNumber,
+      name: inquiry.data.name,
+      contactEmail: inquiry.data.contact || null,
+      address: inquiry.data.address,
+      projectDescription: inquiry.data.projectDescription,
+    },
+  });
+
   const content = await readSiteContent();
   const recipient = content.contact.email || getAdminEmailRecipients()[0];
   if (!recipient) {
-    console.error("Contact inquiry could not be sent because no recipient email is configured.");
-    return { error: "The contact form is temporarily unavailable. Please try again later." };
+    console.error("Contact inquiry was saved, but no email recipient is configured.");
+    return {
+      success: "Your inquiry has been received. Our team can see it in the admin inbox.",
+      warning: "The email notification could not be sent, but your inquiry is safely saved.",
+    };
   }
 
   try {
     await sendContactInquiryEmail(recipient, inquiry.data);
   } catch (error) {
     if (error instanceof EmailConfigurationError) {
-      console.error("Contact inquiry could not be sent because SMTP settings are incomplete.");
-      return { error: "The contact form is temporarily unavailable. Please try again later." };
+      console.error("Contact inquiry was saved, but SMTP settings are incomplete.");
+      return {
+        success: "Your inquiry has been received. Our team can see it in the admin inbox.",
+        warning: "The email notification could not be sent, but your inquiry is safely saved.",
+      };
     }
     if (error instanceof ContactEmailDeliveryError) {
-      console.error("Contact inquiry email delivery failed; check the SMTP service.");
-      return { error: "We couldn't send your request. Please try again in a moment." };
+      console.error("Contact inquiry was saved, but its email notification could not be delivered.");
+      return {
+        success: "Your inquiry has been received. Our team can see it in the admin inbox.",
+        warning: "The email notification could not be delivered, but your inquiry is safely saved.",
+      };
     }
     throw error;
   }
 
-  return { success: "Thanks for reaching out. Your project inquiry has been sent." };
+  return { success: "Thanks for reaching out. Your inquiry has been saved for our team." };
 }
