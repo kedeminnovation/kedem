@@ -154,7 +154,7 @@ export async function updateProject(
 
   const project = parsed.data;
   const updated = await getPrisma().project.updateMany({
-    where: { id: projectId },
+    where: { id: projectId, deletedAt: null },
     data: {
       ...project,
       clientEmail: project.clientEmail || null,
@@ -176,11 +176,31 @@ export async function deleteProject(projectId: string): Promise<{ error?: string
   const validProjectId = z.string().min(1).max(64).safeParse(projectId);
   if (!validProjectId.success) return { error: "This project could not be found." };
 
-  const deleted = await getPrisma().project.deleteMany({
-    where: { id: validProjectId.data },
+  const deleted = await getPrisma().project.updateMany({
+    where: { id: validProjectId.data, deletedAt: null },
+    data: { deletedAt: new Date() },
   });
   if (deleted.count !== 1) {
     return { error: "This project no longer exists. Refresh and try again." };
+  }
+
+  revalidateProjectViews(validProjectId.data);
+  return {};
+}
+
+export async function restoreProject(projectId: string): Promise<{ error?: string }> {
+  const admin = await getVerifiedAdminSession();
+  if (!admin) return { error: "Your verified admin session is required to manage projects." };
+
+  const validProjectId = z.string().min(1).max(64).safeParse(projectId);
+  if (!validProjectId.success) return { error: "This project could not be found." };
+
+  const restored = await getPrisma().project.updateMany({
+    where: { id: validProjectId.data, deletedAt: { not: null } },
+    data: { deletedAt: null },
+  });
+  if (restored.count !== 1) {
+    return { error: "This deleted project no longer exists. Refresh and try again." };
   }
 
   revalidateProjectViews(validProjectId.data);
@@ -210,7 +230,7 @@ export async function saveProjectProgress(
 
   const saved = await getPrisma().$transaction(async (transaction) => {
     const updated = await transaction.project.updateMany({
-      where: { id: validProjectId.data },
+      where: { id: validProjectId.data, deletedAt: null },
       data: { progressPercent: parsed.data.percentage },
     });
     if (updated.count !== 1) return false;
@@ -250,9 +270,11 @@ export async function addProjectTask(
   const prisma = getPrisma();
   const projectExists = await prisma.project.findUnique({
     where: { id: projectId },
-    select: { id: true },
+    select: { id: true, deletedAt: true },
   });
-  if (!projectExists) return { error: "This project no longer exists. Refresh and try again." };
+  if (!projectExists || projectExists.deletedAt) {
+    return { error: "This project no longer exists. Refresh and try again." };
+  }
 
   const maximumOrder = await prisma.projectTask.aggregate({
     where: { projectId },
@@ -279,6 +301,12 @@ export async function updateProjectTask(
 ): Promise<AdminActionState> {
   const admin = await getVerifiedAdminSession();
   if (!admin) return { error: "Your verified admin session is required to manage project tasks." };
+  const activeProject = await getPrisma().project.findFirst({
+    where: { id: projectId, deletedAt: null },
+    select: { id: true },
+  });
+  if (!activeProject) return { error: "This project no longer exists. Refresh and try again." };
+
   if (field(formData, "intent") === "delete") {
     const deleted = await getPrisma().projectTask.deleteMany({
       where: { id: taskId, projectId },
@@ -322,6 +350,7 @@ export async function moveProject(
 
   const prisma = getPrisma();
   const projects = await prisma.project.findMany({
+    where: { deletedAt: null },
     select: { id: true },
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
   });

@@ -2,6 +2,12 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AdminSignOutButton } from "@/features/admin/components/admin-sign-out-button";
+import { FinanceSummaryCard } from "@/features/admin/audit/finance-summary-card";
+import type { FinanceTotals } from "@/features/admin/audit/types";
+import type {
+  ProjectStatusCounts,
+  ProjectStatusValue,
+} from "@/features/admin/projects/types";
 
 const navigation = [
   { label: "Overview", icon: "overview", active: true },
@@ -9,23 +15,18 @@ const navigation = [
   { label: "Services", icon: "services" },
   { label: "Messages", icon: "enquiries", href: "/admin/messages" },
   { label: "Project inquiries", icon: "enquiries", href: "/admin/inquiries" },
+  { label: "Audit", icon: "audit", href: "/admin/audit" },
   { label: "Website content", icon: "content", href: "/admin/content" },
 ] as const;
 
 const metrics = [
-  {
-    label: "Active projects",
-    value: "—",
-    note: "Confirmed or building",
-    icon: "projects",
-    tone: "cyan",
-  },
   {
     label: "Guest chats",
     value: "—",
     note: "Saved in Neon",
     icon: "enquiries",
     tone: "violet",
+    href: "/admin/messages",
   },
   {
     label: "New inquiries",
@@ -33,6 +34,7 @@ const metrics = [
     note: "Contact form submissions",
     icon: "enquiries",
     tone: "blue",
+    href: "/admin/inquiries",
   },
   {
     label: "Published services",
@@ -47,6 +49,7 @@ const metrics = [
     note: "Live data not connected",
     icon: "content",
     tone: "amber",
+    href: "/admin/content",
   },
 ] as const;
 
@@ -54,6 +57,7 @@ type DashboardIconName =
   | "overview"
   | "projects"
   | "services"
+  | "audit"
   | "enquiries"
   | "content"
   | "settings"
@@ -66,6 +70,7 @@ type DashboardMetric = {
   note: string;
   icon: DashboardIconName;
   tone: "cyan" | "violet" | "blue" | "amber";
+  href?: string;
 };
 
 function DashboardIcon({
@@ -94,6 +99,13 @@ function DashboardIcon({
       <>
         <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z" />
         <path d="m4.5 7.7 7.5 4.4 7.5-4.4M12 12v8.5" />
+      </>
+    ),
+    audit: (
+      <>
+        <path d="M4 19V5m0 14h16" />
+        <path d="m7 15 3-4 3 2 5-7" />
+        <circle cx="18" cy="6" r="1" />
       </>
     ),
     enquiries: (
@@ -280,8 +292,8 @@ function MetricCard({
     amber: "bg-amber-50 text-amber-700 ring-amber-100",
   };
 
-  return (
-    <article className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_4px_20px_rgba(15,35,65,0.035)] sm:p-6">
+  const content = (
+    <>
       <div className="flex items-start justify-between">
         <div>
           <p className="text-sm font-medium text-slate-600">{metric.label}</p>
@@ -299,25 +311,91 @@ function MetricCard({
         <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
         {metric.note}
       </p>
+    </>
+  );
+  const cardClassName =
+    "rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_4px_20px_rgba(15,35,65,0.035)] sm:p-6";
+
+  return metric.href ? (
+    <Link
+      className={`${cardClassName} block transition hover:border-cyan-200 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700`}
+      href={metric.href}
+    >
+      {content}
+    </Link>
+  ) : (
+    <article className={cardClassName}>{content}</article>
+  );
+}
+
+const projectStatusItems: {
+  filter: ProjectStatusValue | "DELETED";
+  label: string;
+}[] = [
+  { filter: "REQUESTED", label: "Requested" },
+  { filter: "CONFIRMED", label: "Confirmed" },
+  { filter: "IN_PROGRESS", label: "Ongoing" },
+  { filter: "ON_HOLD", label: "On hold" },
+  { filter: "COMPLETED", label: "Completed" },
+  { filter: "CANCELLED", label: "Cancelled / rejected" },
+  { filter: "DELETED", label: "Deleted" },
+];
+
+function ProjectMetricCard({ counts }: { counts: ProjectStatusCounts }) {
+  const totalCount = Object.values(counts).reduce((total, count) => total + count, 0);
+
+  return (
+    <article className="relative cursor-pointer rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_4px_20px_rgba(15,35,65,0.035)] transition hover:border-cyan-200 hover:shadow-md sm:col-span-2 sm:p-6 xl:col-span-2">
+      <Link
+        aria-label="Open all projects"
+        className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700"
+        href="/admin/projects"
+      />
+      <div className="relative z-10 flex items-start justify-between pointer-events-none">
+        <div>
+          <p className="text-sm font-medium text-slate-600">Projects</p>
+          <p className="mt-5 text-3xl font-semibold tracking-[-0.04em] text-slate-900">
+            {totalCount}
+          </p>
+        </div>
+        <span className="grid h-10 w-10 place-items-center rounded-xl bg-cyan-50 text-cyan-700 ring-1 ring-inset ring-cyan-100">
+          <DashboardIcon className="h-5 w-5" name="projects" />
+        </span>
+      </div>
+      <div className="relative z-10 mt-4 grid grid-cols-2 gap-2">
+        {projectStatusItems.map((item) => (
+          <Link
+            className="relative z-10 flex min-h-9 items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50/80 px-2.5 py-1.5 text-xs text-slate-600 transition hover:border-cyan-200 hover:bg-cyan-50 hover:text-cyan-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-cyan-700"
+            href={`/admin/projects?filter=${item.filter}`}
+            key={item.filter}
+          >
+            <span>{item.label}</span>
+            <strong className="tabular-nums text-slate-900">{counts[item.filter]}</strong>
+          </Link>
+        ))}
+      </div>
+      <p className="relative z-10 pointer-events-none mt-4 text-xs text-slate-400">
+        Click a status to open its project list.
+      </p>
     </article>
   );
 }
 
 function AdminDashboard({
-  activeProjectCount,
   guestChatCount,
   newInquiryCount,
+  projectStatusCounts,
+  financeTotals,
 }: {
-  activeProjectCount: number;
   guestChatCount: number;
   newInquiryCount: number;
+  projectStatusCounts: ProjectStatusCounts;
+  financeTotals: FinanceTotals;
 }) {
   const dashboardMetrics: DashboardMetric[] = metrics.map((metric) =>
     metric.label === "Guest chats"
       ? { ...metric, value: String(guestChatCount) }
-      : metric.label === "Active projects"
-        ? { ...metric, value: String(activeProjectCount) }
-        : metric.label === "New inquiries"
+      : metric.label === "New inquiries"
           ? { ...metric, value: String(newInquiryCount) }
         : metric,
   );
@@ -429,13 +507,15 @@ function AdminDashboard({
               <h3 className="text-sm font-semibold text-slate-800">
                 Workspace summary
               </h3>
-              <span className="text-xs text-slate-400">Awaiting data</span>
+              <span className="text-xs text-slate-400">Live counts</span>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
+              <ProjectMetricCard counts={projectStatusCounts} />
               {dashboardMetrics.map((metric) => (
                 <MetricCard key={metric.label} metric={metric} />
               ))}
             </div>
+            <FinanceSummaryCard totals={financeTotals} />
           </section>
 
           <div className="mt-7 grid gap-5 xl:grid-cols-[1.3fr_0.7fr]">

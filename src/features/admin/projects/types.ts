@@ -6,6 +6,12 @@ export type ProjectStatusValue =
   | "COMPLETED"
   | "CANCELLED";
 
+export type ProjectFilter = ProjectStatusValue | "ALL" | "DELETED";
+
+export type ProjectStatusCounts = Record<ProjectStatusValue, number> & {
+  DELETED: number;
+};
+
 export type ProjectTaskAreaValue =
   | "DESIGN"
   | "FRONTEND"
@@ -33,6 +39,7 @@ export type ProjectSummary = {
   status: ProjectStatusValue;
   assignedTo: string | null;
   targetDate: string | null;
+  deletedAt: string | null;
   progressPercent: number;
   tasks: Pick<ProjectTaskSummary, "status">[];
 };

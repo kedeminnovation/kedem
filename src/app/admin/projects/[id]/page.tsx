@@ -27,8 +27,8 @@ async function AdminProjectDetailsPageContent({
   if (!(await getVerifiedAdminSession())) redirect("/admin/login");
 
   const { id } = await params;
-  const project = await getPrisma().project.findUnique({
-    where: { id },
+  const project = await getPrisma().project.findFirst({
+    where: { id, deletedAt: null },
     include: {
       tasks: { orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] },
       progressUpdates: {

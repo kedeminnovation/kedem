@@ -127,6 +127,11 @@ enum ContactInquiryStatus {
   CLOSED
 }
 
+enum FinanceEntryType {
+  INCOME
+  EXPENSE
+}
+
 model ChatConversation {
   id               String        @id @default(cuid())
   name             String
@@ -153,11 +158,13 @@ model Project {
   progressPercent Int                      @default(0)
   createdAt       DateTime                 @default(now())
   updatedAt       DateTime                 @updatedAt
+  deletedAt       DateTime?
   tasks           ProjectTask[]
   progressUpdates ProjectProgressUpdate[]
 
   @@index([sortOrder, createdAt])
   @@index([status, updatedAt])
+  @@index([deletedAt, status])
 }
 
 model ProjectTask {
@@ -201,6 +208,21 @@ model ContactInquiry {
 
   @@index([createdAt])
   @@index([status, createdAt])
+}
+
+model FinanceEntry {
+  id           String           @id @default(cuid())
+  type         FinanceEntryType
+  amount       Decimal          @db.Decimal(14, 2)
+  category     String           @db.VarChar(80)
+  counterparty String           @db.VarChar(120)
+  description  String           @db.Text
+  entryDate    DateTime         @default(now())
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  @@index([type, entryDate])
+  @@index([category, entryDate])
 }
 
 model ChatMessage {
