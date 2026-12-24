@@ -23,15 +23,16 @@ function AdminChatInbox({ initialSnapshot }: { initialSnapshot: AdminChatSnapsho
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [, startRefreshTransition] = useTransition();
 
   useEffect(() => {
     let active = true;
     let fetching = false;
 
     const refresh = () => {
-      if (fetching) return;
+      if (fetching || document.visibilityState !== "visible") return;
       fetching = true;
-      startTransition(async () => {
+      startRefreshTransition(async () => {
         try {
           const nextSnapshot = await readAdminChat(selectedId ?? undefined);
           if (!nextSnapshot) {
@@ -55,12 +56,14 @@ function AdminChatInbox({ initialSnapshot }: { initialSnapshot: AdminChatSnapsho
     };
 
     refresh();
-    const timer = window.setInterval(refresh, 5000);
+    const timer = window.setInterval(refresh, 2000);
+    document.addEventListener("visibilitychange", refresh);
     return () => {
       active = false;
       window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
     };
-  }, [router, selectedId]);
+  }, [router, selectedId, startRefreshTransition]);
 
   function handleSend(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

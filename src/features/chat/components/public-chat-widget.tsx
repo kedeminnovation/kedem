@@ -47,15 +47,16 @@ function PublicChatWidget() {
   const [notice, setNotice] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [pending, startTransition] = useTransition();
+  const [, startRefreshTransition] = useTransition();
   const refreshing = useRef(false);
   const messagesRef = useRef<HTMLDivElement>(null);
   const hasSnapshot = snapshot !== undefined && snapshot !== null;
   const messageCount = snapshot?.messages.length ?? 0;
 
   const refresh = useCallback(() => {
-    if (refreshing.current) return;
+    if (refreshing.current || document.visibilityState !== "visible") return;
     refreshing.current = true;
-    startTransition(async () => {
+    startRefreshTransition(async () => {
       try {
         setSnapshot(await readVisitorChat());
         setError(null);
@@ -66,13 +67,17 @@ function PublicChatWidget() {
         refreshing.current = false;
       }
     });
-  }, []);
+  }, [startRefreshTransition]);
 
   useEffect(() => {
     if (!open) return;
     refresh();
-    const timer = window.setInterval(refresh, 5000);
-    return () => window.clearInterval(timer);
+    const timer = window.setInterval(refresh, 2000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, [open, refresh]);
 
   useEffect(() => {
