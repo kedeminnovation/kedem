@@ -59,6 +59,10 @@ const taskSchema = z.object({
   status: z.enum(["TODO", "IN_PROGRESS", "COMPLETED"]),
   assignedTo: z.string().trim().max(120),
 });
+const progressUpdateSchema = z.object({
+  percentage: z.string().regex(/^(100|[1-9]?\d)$/).transform(Number),
+  note: z.string().trim().min(1, "Add a note about this progress update.").max(2000),
+});
 
 function field(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
@@ -181,6 +185,49 @@ export async function deleteProject(projectId: string): Promise<{ error?: string
 
   revalidateProjectViews(validProjectId.data);
   return {};
+}
+
+export async function saveProjectProgress(
+  projectId: string,
+  _previousState: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  void _previousState;
+
+  const admin = await getVerifiedAdminSession();
+  if (!admin) return { error: "Your verified admin session is required to manage projects." };
+
+  const validProjectId = z.string().min(1).max(64).safeParse(projectId);
+  if (!validProjectId.success) return { error: "This project could not be found." };
+
+  const rawPercentage = formData.get("percentage");
+  const rawNote = formData.get("note");
+  const parsed = progressUpdateSchema.safeParse({
+    percentage: typeof rawPercentage === "string" ? rawPercentage.trim() : "",
+    note: typeof rawNote === "string" ? rawNote.trim() : "",
+  });
+  if (!parsed.success) return { error: validationError(parsed.error) };
+
+  const saved = await getPrisma().$transaction(async (transaction) => {
+    const updated = await transaction.project.updateMany({
+      where: { id: validProjectId.data },
+      data: { progressPercent: parsed.data.percentage },
+    });
+    if (updated.count !== 1) return false;
+
+    await transaction.projectProgressUpdate.create({
+      data: {
+        projectId: validProjectId.data,
+        percentage: parsed.data.percentage,
+        note: parsed.data.note,
+      },
+    });
+    return true;
+  });
+  if (!saved) return { error: "This project no longer exists. Refresh and try again." };
+
+  revalidateProjectViews(validProjectId.data);
+  return { success: "Progress note saved." };
 }
 
 export async function addProjectTask(

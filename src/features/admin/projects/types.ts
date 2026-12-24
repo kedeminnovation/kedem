@@ -33,7 +33,15 @@ export type ProjectSummary = {
   status: ProjectStatusValue;
   assignedTo: string | null;
   targetDate: string | null;
+  progressPercent: number;
   tasks: Pick<ProjectTaskSummary, "status">[];
+};
+
+export type ProjectProgressUpdateSummary = {
+  id: string;
+  percentage: number;
+  note: string;
+  createdAt: string;
 };
 
 export type ProjectDetails = {
@@ -46,9 +54,11 @@ export type ProjectDetails = {
   assignedTo: string | null;
   startDate: string;
   targetDate: string;
+  progressPercent: number;
   createdAt: string;
   updatedAt: string;
   tasks: ProjectTaskSummary[];
+  progressUpdates: ProjectProgressUpdateSummary[];
 };
 
 export const projectStatusLabels: Record<ProjectStatusValue, string> = {

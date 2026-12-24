@@ -27,6 +27,7 @@ async function AdminProjectsPageContent() {
       status: true,
       assignedTo: true,
       targetDate: true,
+      progressPercent: true,
       tasks: { select: { status: true } },
     },
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],

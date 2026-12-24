@@ -154,9 +154,10 @@ export function AdminProjectsManager({ projects }: { projects: ProjectSummary[] 
           <div className="mt-5 space-y-3">
             {visibleProjects.map((project) => {
               const completedTasks = project.tasks.filter((task) => task.status === "COMPLETED").length;
-              const progress = project.tasks.length
+              const taskCompletion = project.tasks.length
                 ? Math.round((completedTasks / project.tasks.length) * 100)
                 : 0;
+              const progress = project.progressPercent;
               const position = projects.findIndex((entry) => entry.id === project.id);
 
               return (
@@ -181,7 +182,7 @@ export function AdminProjectsManager({ projects }: { projects: ProjectSummary[] 
                         <div className="h-full rounded-full bg-cyan-600" style={{ width: `${progress}%` }} />
                       </div>
                       <span className="text-xs tabular-nums text-slate-500">
-                        {completedTasks}/{project.tasks.length} tasks · {progress}%
+                        {progress}% progress · {completedTasks}/{project.tasks.length} tasks ({taskCompletion}%)
                       </span>
                     </div>
                   </Link>

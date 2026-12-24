@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
 import {
   addProjectTask,
+  saveProjectProgress,
   updateProject,
   updateProjectTask,
 } from "@/features/admin/projects/actions";
@@ -124,6 +125,84 @@ function ProjectDetailsForm({ project }: { project: ProjectDetails }) {
       </div>
     </form>
   );
+}
+
+function ProjectProgressForm({
+  projectId,
+  progressPercent,
+}: {
+  projectId: string;
+  progressPercent: number;
+}) {
+  const [state, formAction, pending] = useActionState(
+    saveProjectProgress.bind(null, projectId),
+    initialState,
+  );
+  const [percentage, setPercentage] = useState(progressPercent);
+  const [noteOpen, setNoteOpen] = useState(false);
+
+  return (
+    <form action={formAction} className="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+      <div className="flex items-center justify-between gap-3">
+        <label className="text-sm font-semibold text-slate-800" htmlFor="project-progress">
+          Update project progress
+        </label>
+        <span className="text-lg font-semibold tabular-nums text-cyan-900">{percentage}%</span>
+      </div>
+      <input
+        aria-valuetext={`${percentage}% project progress`}
+        className="w-full accent-cyan-700"
+        id="project-progress"
+        max={100}
+        min={0}
+        name="percentage"
+        onChange={(event) => {
+          setPercentage(Number(event.currentTarget.value));
+          setNoteOpen(true);
+        }}
+        step={1}
+        type="range"
+        value={percentage}
+      />
+      <div className="flex justify-between text-xs text-slate-400">
+        <span>0%</span>
+        <span>100%</span>
+      </div>
+
+      {noteOpen && (
+        <div className="space-y-3 rounded-lg border border-cyan-100 bg-white p-3">
+          <label className="block text-sm font-medium text-slate-700" htmlFor="project-progress-note">
+            What is happening at {percentage}%?
+            <textarea
+              className={`${inputClass} min-h-24 resize-y`}
+              id="project-progress-note"
+              maxLength={2000}
+              minLength={1}
+              name="note"
+              placeholder="Describe what is in progress, what changed, and what is next."
+              required
+              rows={3}
+            />
+          </label>
+          <ActionMessage state={state} />
+          <button
+            className="min-h-10 rounded-lg bg-cyan-800 px-4 text-xs font-semibold text-white hover:bg-cyan-900 disabled:cursor-wait disabled:opacity-60"
+            disabled={pending}
+            type="submit"
+          >
+            {pending ? "Saving…" : "Save progress note"}
+          </button>
+        </div>
+      )}
+    </form>
+  );
+}
+
+function formatProgressDate(value: string) {
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(value));
 }
 
 function ProjectTaskForm({
@@ -248,9 +327,10 @@ function AddProjectTaskForm({ projectId }: { projectId: string }) {
 
 export function AdminProjectEditor({ project }: { project: ProjectDetails }) {
   const completedTasks = project.tasks.filter((task) => task.status === "COMPLETED").length;
-  const progress = project.tasks.length
+  const taskCompletion = project.tasks.length
     ? Math.round((completedTasks / project.tasks.length) * 100)
     : 0;
+  const progress = project.progressPercent;
 
   return (
     <main className="min-h-screen bg-[#f4f7fb] px-4 py-5 text-slate-900 sm:px-7 sm:py-8">
@@ -274,11 +354,11 @@ export function AdminProjectEditor({ project }: { project: ProjectDetails }) {
         <section className="mb-5 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_4px_20px_rgba(15,35,65,0.035)] sm:p-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-sm font-medium text-slate-500">Overall completion</p>
+              <p className="text-sm font-medium text-slate-500">Project progress</p>
               <p className="mt-1 text-3xl font-semibold tracking-tight text-slate-950">{progress}%</p>
             </div>
             <p className="text-sm text-slate-500">
-              {completedTasks} of {project.tasks.length} tasks completed
+              Task completion: {completedTasks} of {project.tasks.length} ({taskCompletion}%)
             </p>
           </div>
           <div aria-label={`${progress}% project complete`} className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100">
@@ -287,6 +367,43 @@ export function AdminProjectEditor({ project }: { project: ProjectDetails }) {
           <p className="mt-3 text-xs leading-5 text-slate-500">
             Set status to <strong>Confirmed</strong> when the client approves. Change it to <strong>Building</strong> when development starts.
           </p>
+          <div className="mt-5 grid gap-5 border-t border-slate-100 pt-5 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+            <ProjectProgressForm
+              key={`${project.id}-${project.progressUpdates[0]?.id ?? "no-updates"}`}
+              projectId={project.id}
+              progressPercent={progress}
+            />
+            <section aria-labelledby="progress-history-heading">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-sm font-semibold text-slate-900" id="progress-history-heading">
+                  Progress notes
+                </h2>
+                <span className="text-xs text-slate-400">{project.progressUpdates.length} updates</span>
+              </div>
+              <div className="mt-3 max-h-80 space-y-3 overflow-y-auto pr-1">
+                {project.progressUpdates.map((update) => (
+                  <article className="rounded-xl border border-slate-200 bg-white p-3" key={update.id}>
+                    <header className="flex items-center justify-between gap-3">
+                      <span className="rounded-full bg-cyan-100 px-2.5 py-1 text-xs font-semibold text-cyan-900">
+                        {update.percentage}%
+                      </span>
+                      <time className="text-xs text-slate-400" dateTime={update.createdAt}>
+                        {formatProgressDate(update.createdAt)}
+                      </time>
+                    </header>
+                    <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">
+                      {update.note}
+                    </p>
+                  </article>
+                ))}
+                {project.progressUpdates.length === 0 && (
+                  <p className="rounded-xl border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-500">
+                    No progress notes yet. Move the slider and save a note to start the history.
+                  </p>
+                )}
+              </div>
+            </section>
+          </div>
         </section>
 
         <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">

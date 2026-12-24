@@ -29,7 +29,13 @@ async function AdminProjectDetailsPageContent({
   const { id } = await params;
   const project = await getPrisma().project.findUnique({
     where: { id },
-    include: { tasks: { orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] } },
+    include: {
+      tasks: { orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] },
+      progressUpdates: {
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        select: { id: true, percentage: true, note: true, createdAt: true },
+      },
+    },
   });
   if (!project) notFound();
 
@@ -37,8 +43,13 @@ async function AdminProjectDetailsPageContent({
     ...project,
     startDate: project.startDate?.toISOString().slice(0, 10) ?? "",
     targetDate: project.targetDate?.toISOString().slice(0, 10) ?? "",
+    progressPercent: project.progressPercent,
     createdAt: project.createdAt.toISOString(),
     updatedAt: project.updatedAt.toISOString(),
+    progressUpdates: project.progressUpdates.map((update) => ({
+      ...update,
+      createdAt: update.createdAt.toISOString(),
+    })),
   };
   return <AdminProjectEditor project={details} />;
 }

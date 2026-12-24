@@ -148,11 +148,13 @@ model Project {
   status      ProjectStatus   @default(REQUESTED)
   assignedTo  String?
   startDate   DateTime?
-  targetDate  DateTime?
-  sortOrder   Int             @default(0)
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
-  tasks       ProjectTask[]
+  targetDate      DateTime?
+  sortOrder       Int                      @default(0)
+  progressPercent Int                      @default(0)
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+  tasks           ProjectTask[]
+  progressUpdates ProjectProgressUpdate[]
 
   @@index([sortOrder, createdAt])
   @@index([status, updatedAt])
@@ -173,6 +175,17 @@ model ProjectTask {
 
   @@index([projectId, sortOrder, createdAt])
   @@index([status])
+}
+
+model ProjectProgressUpdate {
+  id         String   @id @default(cuid())
+  projectId  String
+  percentage Int
+  note       String   @db.Text
+  createdAt  DateTime @default(now())
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt])
 }
 
 model ContactInquiry {
