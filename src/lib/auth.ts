@@ -25,6 +25,7 @@ function createAuth() {
     database: prismaAdapter(getPrisma(), { provider: "postgresql" }),
     advanced: {
       ipAddress: ipAddressOptions,
+      skipTrailingSlashes: true,
     },
     socialProviders: {
       google: {
