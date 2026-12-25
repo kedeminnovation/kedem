@@ -192,6 +192,9 @@ function Footer({
             <a className="transition hover:text-slate-300" href="/about">
               About Kedem
             </a>
+            <a className="transition hover:text-slate-300" href="/privacy">
+              Privacy
+            </a>
           </div>
         </div>
         <p className="mt-4 max-w-3xl text-[0.68rem] leading-5 text-slate-500">
@@ -699,11 +702,123 @@ function MarketingContactPage({ content }: { content: SiteContent }) {
   );
 }
 
+function MarketingPrivacyPage({ content }: { content: SiteContent }) {
+  const privacySections = [
+    {
+      title: "Information we collect",
+      body:
+        "We collect information that you choose to share with us, including your name, contact details, address, customer number, project description, and chat messages. When you visit the website, we may also receive basic network and usage information, such as an IP address and session activity.",
+    },
+    {
+      title: "How we use information",
+      body:
+        "We use submitted information to respond to inquiries, provide project and support communications, operate the live chat, improve our website, prevent abuse, and maintain relevant business records.",
+    },
+    {
+      title: "Website analytics",
+      body:
+        "The website records visitor sessions to help us understand site usage and improve its performance. Visit records are deleted after 12 months. We do not use this information to build public advertising profiles.",
+    },
+    {
+      title: "Chat and cookies",
+      body:
+        "Starting a chat creates a secure visitor token stored in a browser cookie so you can continue the conversation. Chat details and messages may be saved so our team can review and respond to them.",
+    },
+    {
+      title: "Data sharing",
+      body:
+        "We do not sell your personal information. Information may be shared only with service providers that help us operate the website or communications, or when disclosure is required by law.",
+    },
+    {
+      title: "Retention and security",
+      body:
+        "We retain personal information only for as long as it is reasonably needed for the purpose collected, our legitimate business needs, or legal requirements. We use reasonable administrative and technical safeguards, but no internet transmission or storage system is completely risk-free.",
+    },
+    {
+      title: "Your choices",
+      body:
+        "You may ask to access, correct, or delete information you have provided, or ask a question about this policy. You can also stop using optional forms and chat features at any time.",
+    },
+  ];
+
+  return (
+    <MarketingPageLayout content={content}>
+      <section className="bg-[#faf8ff] text-[#11102b]">
+        <div className="mx-auto max-w-5xl px-5 py-16 sm:px-8 sm:py-20 lg:py-24">
+          <div className="mb-12 max-w-3xl">
+            <p className="text-xs font-semibold tracking-[0.22em] text-cyan-700">
+              PRIVACY
+            </p>
+            <h1 className="mt-5 text-4xl font-semibold leading-[1.08] tracking-[-0.055em] sm:text-5xl lg:text-6xl">
+              Your privacy matters
+            </h1>
+            <p className="mt-6 max-w-2xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">
+              This policy explains how Kedem Innovation collects, uses, and protects
+              information when you use our website or contact our team.
+            </p>
+            <p className="mt-4 text-sm text-slate-500">
+              Last updated: December 25, 2026
+            </p>
+          </div>
+
+          <div className="grid gap-4">
+            {privacySections.map((section, index) => (
+              <article
+                className="rounded-2xl border border-slate-200/80 bg-white px-6 py-6 shadow-[0_12px_35px_rgba(31,23,70,0.06)] sm:px-8 sm:py-8"
+                key={section.title}
+              >
+                <div className="flex gap-5">
+                  <span className="mt-0.5 text-xs font-semibold tracking-[0.18em] text-cyan-700">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <div>
+                    <h2 className="text-xl font-semibold tracking-[-0.03em]">
+                      {section.title}
+                    </h2>
+                    <p className="mt-3 text-sm leading-7 text-slate-600 sm:text-base">
+                      {section.body}
+                    </p>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <div className="mt-8 flex flex-col gap-5 rounded-3xl bg-[#11102b] px-6 py-8 text-white sm:flex-row sm:items-center sm:justify-between sm:px-8">
+            <div>
+              <h2 className="text-xl font-semibold">Questions about your data?</h2>
+              <p className="mt-2 text-sm leading-6 text-slate-300">
+                Contact us to request or update information we hold.
+              </p>
+            </div>
+            {content.contact.email ? (
+              <a
+                className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full bg-cyan-200 px-5 py-3 text-sm font-semibold text-[#082443] transition hover:bg-cyan-100"
+                href={`mailto:${content.contact.email}`}
+              >
+                Email Kedem <ArrowIcon diagonal />
+              </a>
+            ) : (
+              <a
+                className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full bg-cyan-200 px-5 py-3 text-sm font-semibold text-[#082443] transition hover:bg-cyan-100"
+                href="/contact"
+              >
+                Contact us <ArrowIcon diagonal />
+              </a>
+            )}
+          </div>
+        </div>
+      </section>
+    </MarketingPageLayout>
+  );
+}
+
 export {
   MarketingAboutPage,
   MarketingApproachPage,
   MarketingBlogsPage,
   MarketingContactPage,
   MarketingHome,
+  MarketingPrivacyPage,
   MarketingServicesPage,
 };

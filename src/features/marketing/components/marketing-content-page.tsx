@@ -5,6 +5,7 @@ import {
   MarketingApproachPage,
   MarketingBlogsPage,
   MarketingContactPage,
+  MarketingPrivacyPage,
   MarketingServicesPage,
 } from "./marketing-home";
 import { readSiteContent } from "../lib/site-content-store";
@@ -15,6 +16,7 @@ type MarketingPageName =
   | "approach"
   | "blogs"
   | "contact"
+  | "privacy"
   | "services";
 
 const pageComponents = {
@@ -22,6 +24,7 @@ const pageComponents = {
   approach: MarketingApproachPage,
   blogs: MarketingBlogsPage,
   contact: MarketingContactPage,
+  privacy: MarketingPrivacyPage,
   services: MarketingServicesPage,
 };
 
